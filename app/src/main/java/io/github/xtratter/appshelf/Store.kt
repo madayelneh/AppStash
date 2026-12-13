@@ -9,7 +9,7 @@ import android.widget.Toast
 
 /** Открыть приложение там, откуда его можно поставить заново, или его системные сведения. */
 object Store {
-    /** Страница приложения в его магазине; если магазина нет — поиск в браузере. */
+    /** Страница приложения в его магазине; если магазина нет — любой, кто умеет market://, иначе поиск в браузере. */
     fun open(ctx: Context, a: AppInfo) {
         val pkg = a.pkg
         val tries = ArrayList<Intent>()
@@ -21,7 +21,7 @@ object Store {
             }
             Source.RUSTORE -> tries += view("https://www.rustore.ru/catalog/app/$pkg")
             Source.APPSHELF -> {
-                tries += view("https://github.com/ajhen16/AppStash")
+                tries += view("https://github.com/madayelneh/AppStash")
             }
             Source.PLAY, Source.AURORA -> {
                 if (a.installer.isNotEmpty()) tries += view("market://details?id=$pkg", a.installer)
