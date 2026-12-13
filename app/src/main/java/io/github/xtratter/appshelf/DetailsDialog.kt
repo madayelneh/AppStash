@@ -4,6 +4,8 @@ import io.github.xtratter.uikit.Help
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
+import android.net.Uri
 import android.text.TextUtils
 import android.view.Gravity
 import android.widget.ImageView
@@ -180,7 +182,20 @@ object DetailsDialog {
             }
             if (a.packageManager.getLaunchIntentForPackage(app.pkg) != null)
                 action(a.getString(R.string.open_app), main = true, help = R.string.h_open) { Store.launch(a, app.pkg) }
-            action(a.getString(R.string.open_store), help = R.string.h_store) { Store.open(a, app) }
+            val primaryLink = links.firstOrNull()?.first
+            action(
+                text = primaryLink?.let {
+                    a.getString(R.string.install_link, it.label.ifBlank { a.getString(Links.kind(it.url).title) })
+                } ?: a.getString(R.string.open_store),
+                help = R.string.h_store
+            ) {
+                if (primaryLink != null) {
+                    val url = Links.installUrl(primaryLink.url)
+                    a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } else {
+                    Store.open(a, app)
+                }
+            }
             action(a.getString(R.string.app_settings), help = R.string.h_sys_settings) { Store.details(a, app.pkg) }
             if (r.installed == null) {
                 val out = a.isExcluded(app.pkg)
