@@ -1,5 +1,4 @@
-# Server build on every push, pull request and tag: unit tests + release APK (unsigned) as a downloadable artifact.
-# Checks that the app builds on a clean Linux machine, the way F-Droid builds it — not only in Termux.
+# Server build on every push, pull request and tag: unit tests + signed release APK as a downloadable artifact.
 name: Build
 
 on:
@@ -26,9 +25,13 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
       - name: Unit tests and release build
         run: ./gradlew testDebugUnitTest assembleRelease
+      - name: Sign release APK
+        run: |
+          keytool -genkey -v -keystore appstash.jks -keyalg RSA -keysize 2048 -validity 10000 -alias appstash -storepass android -keypass android -dname "CN=AppStash"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks appstash.jks --ks-pass pass:android --out app/build/outputs/apk/release/AppStash-signed.apk app/build/outputs/apk/release/app-release-unsigned.apk
       - uses: actions/upload-artifact@v4
         with:
-          retention-days: 1
-          name: AppShelf-${{ github.sha }}
-          path: app/build/outputs/apk/release/*.apk
+          retention-days: 7
+          name: AppStash-${{ github.sha }}
+          path: app/build/outputs/apk/release/AppStash-signed.apk
           if-no-files-found: error
