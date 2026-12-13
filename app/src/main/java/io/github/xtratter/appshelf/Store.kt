@@ -9,7 +9,7 @@ import android.widget.Toast
 
 /** Открыть приложение там, откуда его можно поставить заново, или его системные сведения. */
 object Store {
-    /** Страница приложения в его магазине; если магазина нет — любой, кто умеет market://, иначе поиск в браузере. */
+    /** Страница приложения в его магазине; если магазина нет — поиск в браузере. */
     fun open(ctx: Context, a: AppInfo) {
         val pkg = a.pkg
         val tries = ArrayList<Intent>()
@@ -20,16 +20,20 @@ object Store {
                 tries += view("https://f-droid.org/packages/$pkg/")
             }
             Source.RUSTORE -> tries += view("https://www.rustore.ru/catalog/app/$pkg")
-            Source.APPSHELF -> {}   // сам AppShelf магазином не открывается — сразу общий магазин и поиск
+            Source.APPSHELF -> {
+                tries += view("https://github.com/ajhen16/AppStash")
+            }
             Source.PLAY, Source.AURORA -> {
-                tries += view("market://details?id=$pkg", a.installer)
+                if (a.installer.isNotEmpty()) tries += view("market://details?id=$pkg", a.installer)
+                tries += view("market://details?id=$pkg")
                 tries += view("https://play.google.com/store/apps/details?id=$pkg")
             }
-            else -> {
+            Source.OTHER -> {
                 if (a.installer.isNotEmpty()) tries += view("market://details?id=$pkg", a.installer)
+                tries += view("market://details?id=$pkg")
             }
+            else -> {}
         }
-        tries += view("market://details?id=$pkg")
         tries += view("https://www.google.com/search?q=" + Uri.encode("$pkg ${a.label} apk"))
         for (i in tries) {
             try {
@@ -57,5 +61,6 @@ object Store {
         val i = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: return false
         ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         return true
+   
     }
 }
