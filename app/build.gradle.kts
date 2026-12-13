@@ -8,7 +8,7 @@ android {
     compileSdk = 35
     buildToolsVersion = "35.0.0"
     defaultConfig {
-        applicationId = "io.github.xtratter.appshelf"
+        applicationId = "io.github.madayelneh.appstash"
         minSdk = 26
         targetSdk = 35
         versionCode = 90
@@ -40,4 +40,5 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // в Android org.json встроен, а в unit-тестах на JVM нужна настоящая реализация
     testImplementation("org.json:json:20240303")
+
 }
