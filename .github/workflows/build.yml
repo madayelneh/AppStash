@@ -1,4 +1,3 @@
-# Server build on every push, pull request and tag: unit tests + signed release APK as a downloadable artifact & GitHub Release.
 name: Build
 
 on:
@@ -25,10 +24,21 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
       - name: Unit tests and release build
         run: ./gradlew testDebugUnitTest assembleRelease
-      - name: Sign release APK
+      - name: Sign release APK with persistent keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          keytool -genkey -v -keystore appstash.jks -keyalg RSA -keysize 2048 -validity 10000 -alias appstash -storepass android -keypass android -dname "CN=AppStash"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks appstash.jks --ks-pass pass:android --out app/build/outputs/apk/release/AppStash-signed.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          echo "$KEYSTORE_BASE64" | base64 -d > appstash.jks
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks appstash.jks \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass pass:"$KEYSTORE_PASSWORD" \
+            --key-pass pass:"$KEY_PASSWORD" \
+            --out app/build/outputs/apk/release/AppStash-signed.apk \
+            app/build/outputs/apk/release/app-release-unsigned.apk
       - uses: actions/upload-artifact@v4
         with:
           retention-days: 7
@@ -42,4 +52,3 @@ jobs:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
           name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'AppStash Latest' }}
           files: app/build/outputs/apk/release/AppStash-signed.apk
-          
