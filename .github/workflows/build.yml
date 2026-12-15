@@ -1,4 +1,4 @@
-# Server build on every push, pull request and tag: unit tests + signed release APK as a downloadable artifact.
+# Server build on every push, pull request and tag: unit tests + signed release APK as a downloadable artifact & GitHub Release.
 name: Build
 
 on:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -35,3 +35,11 @@ jobs:
           name: AppStash-${{ github.sha }}
           path: app/build/outputs/apk/release/AppStash-signed.apk
           if-no-files-found: error
+      - name: Publish APK to GitHub Release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'AppStash Latest' }}
+          files: app/build/outputs/apk/release/AppStash-signed.apk
+          
